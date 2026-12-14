@@ -1,10 +1,12 @@
-package to.itsme.itsmyconfig.processor;
+package to.itsme.itsmyconfig.processor.console;
 
 import net.kyori.adventure.text.Component;
 import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Marker;
 import org.apache.logging.log4j.core.LogEvent;
 import org.apache.logging.log4j.core.Logger;
+import org.apache.logging.log4j.core.LoggerContext;
 import org.apache.logging.log4j.core.filter.AbstractFilter;
 import org.apache.logging.log4j.message.Message;
 import org.apache.logging.log4j.message.SimpleMessage;
@@ -14,7 +16,23 @@ import to.itsme.itsmyconfig.util.Utilities;
 
 import java.util.Optional;
 
-public class ConsoleFilter extends AbstractFilter {
+public class Log4JFilter extends AbstractFilter implements ConsoleFilter {
+
+    @Override
+    public void hook() {
+        final LoggerContext ctx = (LoggerContext) LogManager.getContext(false);
+        final var config = ctx.getConfiguration();
+        config.getLoggerConfig(LogManager.ROOT_LOGGER_NAME).addFilter(this);
+        ctx.updateLoggers();
+    }
+
+    @Override
+    public void unhook() {
+        final LoggerContext ctx = (LoggerContext) LogManager.getContext(false);
+        final var config = ctx.getConfiguration();
+        config.getLoggerConfig(LogManager.ROOT_LOGGER_NAME).removeFilter(this);
+        ctx.updateLoggers();
+    }
 
     @Override
     public Result filter(LogEvent event) {
@@ -63,4 +81,5 @@ public class ConsoleFilter extends AbstractFilter {
 
         return Result.NEUTRAL;
     }
+
 }

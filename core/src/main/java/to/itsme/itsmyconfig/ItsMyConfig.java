@@ -1,7 +1,5 @@
 package to.itsme.itsmyconfig;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.core.LoggerContext;
 import org.bstats.bukkit.Metrics;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.plugin.ServicePriority;
@@ -13,9 +11,10 @@ import to.itsme.itsmyconfig.message.AudienceResolver;
 import to.itsme.itsmyconfig.migration.MigrationManager;
 import to.itsme.itsmyconfig.placeholder.PlaceholderManager;
 import to.itsme.itsmyconfig.placeholder.type.*;
-import to.itsme.itsmyconfig.processor.ConsoleFilter;
+import to.itsme.itsmyconfig.processor.console.ConsoleFilter;
 import to.itsme.itsmyconfig.processor.PacketListener;
 import to.itsme.itsmyconfig.processor.ProcessorManager;
+import to.itsme.itsmyconfig.processor.console.Log4JFilter;
 import to.itsme.itsmyconfig.processor.packetevents.PEventsListener;
 import to.itsme.itsmyconfig.util.IMCSerializer;
 import to.itsme.itsmyconfig.util.Strings;
@@ -126,11 +125,8 @@ public final class ItsMyConfig extends JavaPlugin {
 
         if (getConfig().getBoolean("translate-console")) {
             // Register Console Filter
-            this.consoleFilter = new ConsoleFilter();
-            final LoggerContext ctx = (LoggerContext) LogManager.getContext(false);
-            final var config = ctx.getConfiguration();
-            config.getLoggerConfig(LogManager.ROOT_LOGGER_NAME).addFilter(this.consoleFilter);
-            ctx.updateLoggers();
+            this.consoleFilter = new Log4JFilter();
+            this.consoleFilter.hook();
         }
 
         return true;
@@ -139,10 +135,8 @@ public final class ItsMyConfig extends JavaPlugin {
     @Override
     public void onDisable() {
         if (this.consoleFilter != null) {
-            final LoggerContext ctx = (LoggerContext) LogManager.getContext(false);
-            final var config = ctx.getConfiguration();
-            config.getLoggerConfig(LogManager.ROOT_LOGGER_NAME).removeFilter(this.consoleFilter);
-            ctx.updateLoggers();
+            this.consoleFilter.unhook();
+            this.consoleFilter = null;
         }
         AudienceResolver.close();
         this.processorManager.close();
