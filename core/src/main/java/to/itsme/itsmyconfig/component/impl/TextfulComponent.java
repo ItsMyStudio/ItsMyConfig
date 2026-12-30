@@ -1,6 +1,7 @@
 package to.itsme.itsmyconfig.component.impl;
 
 import com.google.gson.*;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.ShadowColor;
@@ -31,6 +32,7 @@ public final class TextfulComponent extends AbstractComponent {
     private String text;
     private String color;
     private String shadowColor;
+    private Key font;
 
     private boolean bold;
     private boolean italic;
@@ -63,6 +65,7 @@ public final class TextfulComponent extends AbstractComponent {
     @SuppressWarnings("all")
     public TextfulComponent(final TextComponent component) {
         this.text = component.content();
+        this.font = component.font();
 
         final TextColor color = component.color();
         if (color != null) {
@@ -106,6 +109,10 @@ public final class TextfulComponent extends AbstractComponent {
     @Override
     public String toMiniMessage() {
         final StringBuilder builder = new StringBuilder();
+        if (font != null) {
+            builder.append("<font:'").append(font.asString()).append("'>");
+        }
+
         if (color != null) {
             builder.append("<").append(color).append(">");
         }
@@ -198,10 +205,23 @@ public final class TextfulComponent extends AbstractComponent {
             builder.append("</").append(color).append(">");
         }
 
+        if (font != null) {
+            builder.append("</font>");
+        }
+
         return builder.toString();
     }
 
     public static final class Adapter implements JsonSerializer<TextfulComponent>, JsonDeserializer<TextfulComponent> {
+
+        private static Key readFont(final JsonObject styles) {
+            final JsonElement value = styles.get("font");
+            if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
+                return null;
+            }
+            final String key = value.getAsString();
+            return Key.parseable(key) ? Key.key(key) : null;
+        }
 
         @Override
         public JsonElement serialize(
@@ -213,6 +233,10 @@ public final class TextfulComponent extends AbstractComponent {
 
             if (component.text != null) {
                 jsonObject.addProperty("text", component.text);
+            }
+
+            if (component.font != null) {
+                jsonObject.addProperty("font", component.font.asString());
             }
 
             if (component.color != null) {
@@ -282,6 +306,7 @@ public final class TextfulComponent extends AbstractComponent {
 
                 if (componentObject.has("style")) {
                     JsonObject styleObject = componentObject.getAsJsonObject("style");
+                    component.font = readFont(styleObject);
                     if (styleObject.has("color")) {
                         JsonObject colorObject = styleObject.getAsJsonObject("color");
                         component.color = String.format("#%06X", colorObject.get("value").getAsInt());
@@ -311,6 +336,7 @@ public final class TextfulComponent extends AbstractComponent {
                 }
             } else {
                 // Old format
+                component.font = readFont(jsonObject);
                 component.text = jsonObject.has("text") ? jsonObject.get("text").getAsString() : null;
                 component.color = jsonObject.has("color") ? jsonObject.get("color").getAsString() : null;
                 component.shadowColor = jsonObject.has("shadowColor") ? jsonObject.get("shadowColor").getAsString() : null;
